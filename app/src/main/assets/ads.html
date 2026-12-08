@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Zeno</title>
+<style>
+  :root{
+    --obsidian:#0A0A0F; --slate:#14141F; --violet:#7C3AED; --cyan:#06B6D4;
+    --muted:#9CA3AF; --dim:#4B5563; --line:#22222F;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--obsidian);color:#fff;
+    font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden}
+  .wrap{padding:14px 12px 28px;display:flex;flex-direction:column;gap:14px}
+
+  .unit{
+    position:relative;background:var(--slate);border:1px solid var(--line);
+    border-radius:16px;padding:12px;overflow:hidden;
+    box-shadow:0 8px 24px rgba(0,0,0,.45);
+  }
+  .unit::before{
+    content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;
+    background:linear-gradient(135deg,rgba(124,58,237,.10),rgba(6,182,212,.06));
+  }
+  .unit-head{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-bottom:10px;position:relative;z-index:2;
+  }
+  .unit-label{
+    font-size:9px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--dim);font-weight:700;
+  }
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--dim);transition:background .3s}
+  .dot.ok{background:#22C55E;box-shadow:0 0 8px #22C55E}
+  .dot.bad{background:#EF4444;box-shadow:0 0 8px #EF4444}
+
+  .slot{
+    position:relative;z-index:2;min-height:60px;
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;border-radius:10px;
+  }
+  .slot iframe{max-width:100%;border:0;display:block}
+
+  .ph{
+    width:100%;padding:18px 12px;text-align:center;border-radius:10px;
+    border:1px dashed #2A2A3A;background:rgba(255,255,255,.015);
+    font-size:11px;color:var(--dim);line-height:1.5;
+  }
+  .ph b{display:block;color:var(--muted);font-size:11px;margin-bottom:3px;font-weight:600}
+
+  .skel{width:100%;height:60px;border-radius:10px;
+    background:linear-gradient(90deg,#1A1A26 25%,#232333 50%,#1A1A26 75%);
+    background-size:200% 100%;animation:sh 1.3s infinite}
+  @keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+  .foot{text-align:center;font-size:9px;letter-spacing:.2em;color:#2E2E3E;
+    text-transform:uppercase;padding-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 1. Native banner: bicea.org/21 -->
+  <section class="unit" id="u1">
+    <div class="unit-head">
+      <span class="unit-label">Sponsored</span><span class="dot" id="d1"></span>
+    </div>
+    <div class="slot" id="s1">
+      <div class="skel"></div>
+      <div id="container-e6e9c2814a49945f3d0d9f4b76d0c08e"></div>
+    </div>
+  </section>
+
+  <!-- 2. afders.org/1 -->
+  <section class="unit" id="u2">
+    <div class="unit-head">
+      <span class="unit-label">Partner</span><span class="dot" id="d2"></span>
+    </div>
+    <div class="slot" id="s2"><div class="skel"></div></div>
+  </section>
+
+  <!-- 3. 468x60 iframe: key 5c84e88ee9dfa3f7a610bc0b60379879 -->
+  <section class="unit" id="u3">
+    <div class="unit-head">
+      <span class="unit-label">Banner 468x60</span><span class="dot" id="d3"></span>
+    </div>
+    <div class="slot" id="s3"><div class="skel"></div></div>
+  </section>
+
+  <!-- 4. bicea.org/14 -->
+  <section class="unit" id="u4">
+    <div class="unit-head">
+      <span class="unit-label">Sponsored</span><span class="dot" id="d4"></span>
+    </div>
+    <div class="slot" id="s4"><div class="skel"></div></div>
+  </section>
+
+  <!-- 5. 728x90 iframe: key b3ec88261ec09247c405b18128b59740 -->
+  <section class="unit" id="u5">
+    <div class="unit-head">
+      <span class="unit-label">Banner 728x90</span><span class="dot" id="d5"></span>
+    </div>
+    <div class="slot" id="s5"><div class="skel"></div></div>
+  </section>
+
+  <div class="foot">Zeno &middot; Premium</div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var UNITS = [
+    { id: 1, name: "Native Banner (bicea/21)" },
+    { id: 2, name: "Partner (afders/1)" },
+    { id: 3, name: "Banner 468x60" },
+    { id: 4, name: "Sponsored (bicea/14)" },
+    { id: 5, name: "Banner 728x90" }
+  ];
+
+  var results = {};
+
+  function bridge(fn, payload) {
+    try {
+      if (window.ZenoBridge && typeof window.ZenoBridge[fn] === "function") {
+        window.ZenoBridge[fn](JSON.stringify(payload));
+      }
+    } catch (e) { /* bridge absent in browser preview */ }
+  }
+
+  function report(id, ok, detail) {
+    var u = UNITS.filter(function (x) { return x.id === id; })[0];
+    if (!u) return;
+    results[id] = { name: u.name, ok: ok, detail: detail || "" };
+    var dot = document.getElementById("d" + id);
+    if (dot) dot.className = "dot " + (ok ? "ok" : "bad");
+    bridge("onUnitStatus", { name: u.name, ok: ok, detail: detail || "" });
+  }
+
+  function clearSkeleton(slotId) {
+    var slot = document.getElementById(slotId);
+    if (!slot) return;
+    var sk = slot.querySelector(".skel");
+    if (sk) sk.remove();
+  }
+
+  function showPlaceholder(slotId, label) {
+    var slot = document.getElementById(slotId);
+    if (!slot) return;
+    clearSkeleton(slotId);
+    if (slot.querySelector(".ph")) return;
+    var d = document.createElement("div");
+    d.className = "ph";
+    d.innerHTML = "<b>" + label + "</b>Ad unit did not load";
+    slot.appendChild(d);
+  }
+
+  /* A unit counts as loaded when the network actually injected something:
+     an iframe, an img, or a non-empty child element with real height. */
+  function measure(slotId) {
+    var slot = document.getElementById(slotId);
+    if (!slot) return { ok: false, detail: "no slot" };
+    var ifr = slot.querySelectorAll("iframe");
+    var imgs = slot.querySelectorAll("img");
+    var h = slot.getBoundingClientRect().height;
+    var kids = slot.children.length;
+    var hasSkel = !!slot.querySelector(".skel");
+    var hasPh = !!slot.querySelector(".ph");
+
+    if (ifr.length > 0) {
+      var ih = 0;
+      for (var i = 0; i < ifr.length; i++) ih = Math.max(ih, ifr[i].getBoundingClientRect().height);
+      return { ok: ih > 5, detail: "iframe x" + ifr.length + " h=" + Math.round(ih) };
+    }
+    if (imgs.length > 0) {
+      return { ok: true, detail: "img x" + imgs.length };
+    }
+    if (!hasSkel && !hasPh && kids > 0 && h > 20) {
+      return { ok: true, detail: "content h=" + Math.round(h) };
+    }
+    return { ok: false, detail: "empty (h=" + Math.round(h) + ", kids=" + kids + ")" };
+  }
+
+  function injectScript(src, onDone) {
+    var s = document.createElement("script");
+    s.type = "text/javascript";
+    s.async = true;
+    s.setAttribute("data-cfasync", "false");
+    s.src = src;
+    var settled = false;
+    function fin() { if (!settled) { settled = true; onDone && onDone(); } }
+    s.onload = fin;
+    s.onerror = fin;
+    setTimeout(fin, 12000);
+    document.body.appendChild(s);
+    return s;
+  }
+
+  /* ---------- Unit 1: native banner (bicea/21) ---------- */
+  function loadUnit1(next) {
+    injectScript("https://bicea.org/21/e6e9c2814a49945f3d0d9f4b76d0c08e", function () {
+      clearSkeleton("s1");
+      setTimeout(function () { next(); }, 2500);
+    });
+  }
+
+  /* ---------- Unit 2: afders/1 ---------- */
+  function loadUnit2(next) {
+    injectScript("https://afders.org/1/5def068d4aac03c9f48ea0ba9278c0c3", function () {
+      clearSkeleton("s2");
+      setTimeout(function () { next(); }, 2500);
+    });
+  }
+
+  /* ---------- Unit 3: 468x60 iframe ----------
+     atOptions is a global, so the two iframe units are loaded one after the
+     other. Loading them together would let the second overwrite the first
+     before its script reads it. */
+  function loadUnit3(next) {
+    window.atOptions = {
+      key: "5c84e88ee9dfa3f7a610bc0b60379879",
+      format: "iframe",
+      height: 60,
+      width: 468,
+      params: {}
+    };
+    injectScript("https://bicea.org/22/5c84e88ee9dfa3f7a610bc0b60379879", function () {
+      clearSkeleton("s3");
+      setTimeout(function () { next(); }, 2500);
+    });
+  }
+
+  /* ---------- Unit 4: bicea/14 ---------- */
+  function loadUnit4(next) {
+    injectScript("https://bicea.org/14/0ea1a76b1449b9d7bfe8230d7518941a", function () {
+      clearSkeleton("s4");
+      setTimeout(function () { next(); }, 2500);
+    });
+  }
+
+  /* ---------- Unit 5: 728x90 iframe ---------- */
+  function loadUnit5(next) {
+    window.atOptions = {
+      key: "b3ec88261ec09247c405b18128b59740",
+      format: "iframe",
+      height: 90,
+      width: 728,
+      params: {}
+    };
+    injectScript("https://bicea.org/22/b3ec88261ec09247c405b18128b59740", function () {
+      clearSkeleton("s5");
+      setTimeout(function () { next(); }, 2500);
+    });
+  }
+
+  /* ---------- Run sequentially, then measure everything ---------- */
+  var chain = [loadUnit1, loadUnit2, loadUnit3, loadUnit4, loadUnit5];
+
+  function runFrom(i) {
+    if (i >= chain.length) { finish(); return; }
+    chain[i](function () { runFrom(i + 1); });
+  }
+
+  function finish() {
+    setTimeout(function () {
+      var okCount = 0;
+      UNITS.forEach(function (u) {
+        var m = measure("s" + u.id);
+        if (!m.ok) showPlaceholder("s" + u.id, u.name);
+        report(u.id, m.ok, m.detail);
+        if (m.ok) okCount++;
+      });
+      var summary = okCount + " of " + UNITS.length + " ad units loaded";
+      bridge("onAllDone", summary);
+    }, 3000);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { runFrom(0); });
+  } else {
+    runFrom(0);
+  }
+})();
+</script>
+</body>
+</html>
