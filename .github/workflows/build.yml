@@ -1,0 +1,88 @@
+name: Build Release APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build signed release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Generate Gradle wrapper
+        run: gradle wrapper --gradle-version 8.7 --distribution-type bin
+
+      - name: Verify keystore present
+        run: |
+          test -f keystore/release.jks || { echo "::error::keystore/release.jks missing"; exit 1; }
+          keytool -list -keystore keystore/release.jks -storepass zenoRelease2026 | head -5
+
+      - name: Build release APK
+        run: ./gradlew :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Locate and verify APK
+        run: |
+          set -e
+          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
+          echo "APK=$APK"
+          test -n "$APK" || { echo "::error::no APK produced"; exit 1; }
+          ls -lh "$APK"
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+
+          BT=$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)
+          echo "build-tools: $BT"
+          "$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/$BT/zipalign" -c -v 4 "$APK" | tail -3
+          sha256sum "$APK" | tee apk-sha256.txt
+
+      - name: Rename APK
+        run: |
+          mkdir -p out
+          cp "$APK_PATH" out/zeno-1.0.0.apk
+          cp apk-sha256.txt out/ || true
+          ls -lh out
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zeno-release-apk
+          path: out/
+          retention-days: 90
+
+      - name: Publish GitHub Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Zeno v1.0.0
+          body: |
+            Signed release APK for Zeno.
+
+            - Package: com.aurevia.adsapp
+            - Version: 1.0.0 (versionCode 1)
+            - minSdk 24 (Android 7.0+), targetSdk 34
+            - Signed with the repository release keystore
+          files: |
+            out/zeno-1.0.0.apk
+            out/apk-sha256.txt
+          draft: false
+          prerelease: false
