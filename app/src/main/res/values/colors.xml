@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="obsidian">#0A0A0F</color>
+    <color name="slate">#14141F</color>
+    <color name="violet">#7C3AED</color>
+    <color name="cyan">#06B6D4</color>
+    <color name="white">#FFFFFF</color>
+    <color name="muted">#9CA3AF</color>
+    <color name="muted_dim">#4B5563</color>
+</resources>

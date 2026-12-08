@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Zeno</string>
+    <string name="welcome_title">ZENO</string>
+    <string name="welcome_subtitle">Welcome back.\nPreparing your feed…</string>
+    <string name="welcome_footer">PREMIUM EXPERIENCE</string>
+    <string name="status_loading">Loading ad units…</string>
+    <string name="status_ok">%1$s loaded</string>
+    <string name="status_fail">%1$s did not load</string>
+    <string name="loading_ads">LOADING</string>
+    <string name="reload">Reload</string>
+</resources>
